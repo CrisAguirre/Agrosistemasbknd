@@ -8,7 +8,7 @@ const generateToken = (id) => {
 // @desc    Register new user
 // @route   POST /api/auth/register
 const registerUser = async (req, res) => {
-  const { name, email, password, role, accessCode } = req.body;
+  const { name, email, username, password, role, accessCode } = req.body;
 
   try {
     // Validar código de acceso según el rol
@@ -24,7 +24,12 @@ const registerUser = async (req, res) => {
       return res.status(400).json({ message: 'Rol inválido o código de acceso faltante.' });
     }
 
-    const userExists = await User.findOne({ email });
+    const userExists = await User.findOne({
+      $or: [
+        { email },
+        ...(username ? [{ username }] : [])
+      ]
+    });
 
     if (userExists) {
       return res.status(400).json({ message: 'El usuario ya existe' });
@@ -33,6 +38,7 @@ const registerUser = async (req, res) => {
     const user = await User.create({
       name,
       email,
+      username,
       password,
       role: role || 'estudiante'
     });
@@ -42,6 +48,7 @@ const registerUser = async (req, res) => {
         _id: user._id,
         name: user.name,
         email: user.email,
+        username: user.username,
         role: user.role,
         token: generateToken(user._id),
       });
@@ -59,7 +66,14 @@ const authUser = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const user = await User.findOne({ email });
+    const identifier = (email || '').trim();
+    const user = await User.findOne({
+      $or: [
+        { email: identifier },
+        { username: identifier },
+        { username: identifier.toUpperCase() }
+      ]
+    });
 
     if (user && (await user.matchPassword(password))) {
       // Registrar historial de login
@@ -73,11 +87,12 @@ const authUser = async (req, res) => {
         _id: user._id,
         name: user.name,
         email: user.email,
+        username: user.username,
         role: user.role,
         token: generateToken(user._id),
       });
     } else {
-      res.status(401).json({ message: 'Email o contraseña inválidos' });
+      res.status(401).json({ message: 'Usuario o contraseña inválidos' });
     }
   } catch (error) {
     res.status(500).json({ message: error.message });

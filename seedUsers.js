@@ -22,8 +22,9 @@ const seedData = async () => {
     const users = [
       {
         name: 'Administrador',
-        email: 'krontroth@gmail.com',
-        password: '987987987',
+        username: 'admin',
+        email: 'admin@agrosistemas.edu',
+        password: 'Admin123',
         role: 'administrador'
       },
       {

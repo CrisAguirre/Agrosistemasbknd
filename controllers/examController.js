@@ -6,9 +6,9 @@ const submitExam = async (req, res) => {
   try {
     const { examName, score, answers } = req.body;
 
-    // Verificar cantidad de intentos previos
+    // Verificar cantidad de intentos previos (el administrador no tiene límite)
     const attempts = await Exam.countDocuments({ user: req.user._id, examName });
-    if (attempts >= 2) {
+    if (attempts >= 2 && req.user.role !== 'administrador') {
       return res.status(400).json({ message: 'Has alcanzado el límite máximo de 2 intentos para esta evaluación.' });
     }
 
